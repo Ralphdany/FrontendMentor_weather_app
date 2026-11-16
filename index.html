@@ -69,7 +69,7 @@
             <span>Search in progress</span>
           </div>
         </form>
-        <div class="weather-dashboard">
+        <div class="weather-dashboard" hidden>
           <div class="weather-dashboard__primary">
             <section class="current-weather" aria-label="Current weather">
               <div class="current-weather__hero">
@@ -85,8 +85,12 @@
                   <p class="current-weather__date">Tuesday, Aug 5, 2025</p>
                 </div>
                 <div class="current-weather__conditions">
-                  <img src="/assets/images/icon-sunny.webp" alt="Sunny" />
-                  <p>20°</p>
+                  <img
+                    src="/assets/images/icon-sunny.webp"
+                    alt="Sunny"
+                    class="current-weather-icon"
+                  />
+                  <p class="current-temp">20°</p>
                 </div>
                 <div
                   class="weather-state weather-state--loading"
@@ -100,19 +104,19 @@
               <dl class="weather-metrics">
                 <div class="weather-metric">
                   <dt>Feels like</dt>
-                  <dd>18°</dd>
+                  <dd></dd>
                 </div>
                 <div class="weather-metric">
                   <dt>Humidity</dt>
-                  <dd>46%</dd>
+                  <dd></dd>
                 </div>
                 <div class="weather-metric">
                   <dt>Wind</dt>
-                  <dd>14 km/h</dd>
+                  <dd></dd>
                 </div>
                 <div class="weather-metric">
                   <dt>Precipitation</dt>
-                  <dd>0 mm</dd>
+                  <dd></dd>
                 </div>
               </dl>
             </section>
@@ -120,48 +124,44 @@
               <h2 class="section-title" id="daily-heading">Daily forecast</h2>
               <ul class="daily-forecast__list">
                 <li class="daily-forecast__item">
-                  <span>Tue</span
-                  ><img src="/assets/images/icon-rain.webp" alt="Rain" /><span
-                    >20°</span
-                  ><span>14°</span>
+                  <!-- <span></span>
+                  <img src="/assets/images/icon-rain.webp" alt="Rain" />
+                  <span></span>
+                  <span></span> -->
                 </li>
                 <li class="daily-forecast__item">
-                  <span>Wed</span
-                  ><img
-                    src="/assets/images/icon-drizzle.webp"
-                    alt="Drizzle"
-                  /><span>21°</span><span>15°</span>
+                  <!-- <span></span>
+                  <img src="/assets/images/icon-drizzle.webp" alt="Drizzle" />
+                  <span></span>
+                  <span></span> -->
                 </li>
                 <li class="daily-forecast__item">
-                  <span>Thu</span
-                  ><img src="/assets/images/icon-sunny.webp" alt="Sunny" /><span
-                    >24°</span
-                  ><span>14°</span>
+                  <!-- <span></span>
+                  <img src="/assets/images/icon-sunny.webp" alt="Sunny" />
+                  <span></span><span></span> -->
                 </li>
                 <li class="daily-forecast__item">
-                  <span>Fri</span
-                  ><img
+                  <!-- <span></span>
+                  <img
                     src="/assets/images/icon-partly-cloudy.webp"
                     alt="Partly cloudy"
-                  /><span>25°</span><span>13°</span>
+                  />
+                  <span></span><span></span> -->
                 </li>
                 <li class="daily-forecast__item">
-                  <span>Sat</span
-                  ><img src="/assets/images/icon-storm.webp" alt="Storm" /><span
-                    >21°</span
-                  ><span>15°</span>
+                  <!-- <span></span>
+                  <img src="/assets/images/icon-storm.webp" alt="Storm" />
+                  <span></span><span></span> -->
                 </li>
                 <li class="daily-forecast__item">
-                  <span>Sun</span
-                  ><img src="/assets/images/icon-snow.webp" alt="Snow" /><span
-                    >25°</span
-                  ><span>16°</span>
+                  <!-- <span></span>
+                  <img src="/assets/images/icon-snow.webp" alt="Snow" />
+                  <span></span><span></span> -->
                 </li>
                 <li class="daily-forecast__item">
-                  <span>Mon</span
-                  ><img src="/assets/images/icon-fog.webp" alt="Fog" /><span
-                    >24°</span
-                  ><span>15°</span>
+                  <!-- <span></span>
+                  <img src="/assets/images/icon-fog.webp" alt="Fog" />
+                  <span></span><span></span> -->
                 </li>
               </ul>
             </section>
@@ -174,64 +174,65 @@
                   type="button"
                   aria-expanded="false"
                   aria-controls="day-menu"
+                  class="day-menu-trigger"
                 >
-                  Tuesday<img src="/assets/images/icon-dropdown.svg" alt="" />
+                  <img src="/assets/images/icon-dropdown.svg" alt="" />
                 </button>
                 <ul class="day-menu" id="day-menu" hidden>
-                  <li><button type="button">Monday</button></li>
+                  <!-- <li><button type="button">Monday</button></li>
                   <li><button type="button">Tuesday</button></li>
                   <li><button type="button">Wednesday</button></li>
                   <li><button type="button">Thursday</button></li>
                   <li><button type="button">Friday</button></li>
                   <li><button type="button">Saturday</button></li>
-                  <li><button type="button">Sunday</button></li>
+                  <li><button type="button">Sunday</button></li> -->
                 </ul>
               </div>
             </div>
             <ul class="hourly-forecast__list">
               <li class="hourly-forecast__item">
-                <img
+                <!-- <img
                   src="/assets/images/icon-overcast.webp"
                   alt="Overcast"
-                /><span>3 PM</span><span>20°</span>
+                /><span>3 PM</span><span>20°</span> -->
               </li>
               <li class="hourly-forecast__item">
-                <img
+                <!-- <img
                   src="/assets/images/icon-partly-cloudy.webp"
                   alt="Partly cloudy"
-                /><span>4 PM</span><span>20°</span>
+                /><span>4 PM</span><span>20°</span> -->
               </li>
               <li class="hourly-forecast__item">
-                <img src="/assets/images/icon-sunny.webp" alt="Sunny" /><span
+                <!-- <img src="/assets/images/icon-sunny.webp" alt="Sunny" /><span
                   >5 PM</span
-                ><span>20°</span>
+                ><span>20°</span> -->
               </li>
               <li class="hourly-forecast__item">
-                <img
+                <!-- <img
                   src="/assets/images/icon-overcast.webp"
                   alt="Overcast"
-                /><span>6 PM</span><span>19°</span>
+                /><span>6 PM</span><span>19°</span> -->
               </li>
               <li class="hourly-forecast__item">
-                <img src="/assets/images/icon-rain.webp" alt="Rain" /><span
+                <!-- <img src="/assets/images/icon-rain.webp" alt="Rain" /><span
                   >7 PM</span
-                ><span>18°</span>
+                ><span>18°</span> -->
               </li>
               <li class="hourly-forecast__item">
-                <img src="/assets/images/icon-fog.webp" alt="Fog" /><span
+                <!-- <img src="/assets/images/icon-fog.webp" alt="Fog" /><span
                   >8 PM</span
-                ><span>18°</span>
+                ><span>18°</span> -->
               </li>
               <li class="hourly-forecast__item">
-                <img src="/assets/images/icon-rain.webp" alt="Rain" /><span
+                <!-- <img src="/assets/images/icon-rain.webp" alt="Rain" /><span
                   >9 PM</span
-                ><span>17°</span>
+                ><span>17°</span> -->
               </li>
               <li class="hourly-forecast__item">
-                <img
+                <!-- <img
                   src="/assets/images/icon-overcast.webp"
                   alt="Overcast"
-                /><span>10 PM</span><span>17°</span>
+                /><span>10 PM</span><span>17°</span> -->
               </li>
             </ul>
           </section>

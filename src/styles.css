@@ -1,6 +1,7 @@
 @font-face {
   font-family: "DM Sans";
-  src: url("/assets/fonts/DM_Sans/DMSans-VariableFont_opsz,wght.ttf") format("truetype");
+  src: url("/assets/fonts/DM_Sans/DMSans-VariableFont_opsz,wght.ttf")
+    format("truetype");
   font-style: normal;
   font-weight: 300 700;
   font-display: swap;
@@ -8,7 +9,8 @@
 
 @font-face {
   font-family: "DM Sans";
-  src: url("/assets/fonts/DM_Sans/DMSans-Italic-VariableFont_opsz,wght.ttf") format("truetype");
+  src: url("/assets/fonts/DM_Sans/DMSans-Italic-VariableFont_opsz,wght.ttf")
+    format("truetype");
   font-style: italic;
   font-weight: 300 700;
   font-display: swap;
@@ -16,7 +18,8 @@
 
 @font-face {
   font-family: "Bricolage Grotesque";
-  src: url("/assets/fonts/Bricolage_Grotesque/BricolageGrotesque-VariableFont_opsz,wdth,wght.ttf") format("truetype");
+  src: url("/assets/fonts/Bricolage_Grotesque/BricolageGrotesque-VariableFont_opsz,wdth,wght.ttf")
+    format("truetype");
   font-style: normal;
   font-weight: 200 800;
   font-display: swap;
@@ -67,7 +70,9 @@
   --font-size-temperature: clamp(5rem, calc(4rem + 2.2vw), 6rem);
   --page-gutter: clamp(1rem, calc((100% - 76rem) / 2), 7rem);
   --panel-padding: clamp(1rem, 2vw, 1.5rem);
-  --focus-ring: 0 0 0 0.1875rem var(--color-neutral-900), 0 0 0 0.375rem var(--color-blue-500);
+  --focus-ring:
+    0 0 0 0.1875rem var(--color-neutral-900),
+    0 0 0 0.375rem var(--color-blue-500);
 }
 
 *,
@@ -324,7 +329,7 @@ input:focus-visible {
   padding: 2rem 1.5rem;
   border-radius: var(--radius-xl);
   isolation: isolate;
-  background: linear-gradient(115deg, var(--color-blue-500), var(--color-blue-700));
+  background: var(--color-blue-700);
   text-align: center;
 }
 
@@ -553,7 +558,6 @@ input:focus-visible {
   position: absolute;
   inset: 0;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 0.75rem;
@@ -563,8 +567,8 @@ input:focus-visible {
 }
 
 .weather-state--loading img {
-  width: 3rem;
-  height: 3rem;
+  width: 1.5rem;
+  height: 1.5rem;
   object-fit: contain;
 }
 
@@ -642,6 +646,7 @@ input:focus-visible {
 
 .weather-app[data-state="loading"] .current-weather__hero {
   background: var(--color-neutral-700);
+  isolation: auto;
 }
 
 .weather-app[data-state="loading"] .weather-metric dd {
@@ -651,6 +656,9 @@ input:focus-visible {
 .weather-app[data-state="loading"] .weather-metric dd::before {
   content: "—";
   visibility: visible;
+}
+.weather-app[data-state="loading"] .day-menu-trigger::after {
+  content: "—";
 }
 
 .weather-app[data-state="loading"] .daily-forecast__item > *,
@@ -662,10 +670,6 @@ input:focus-visible {
 .weather-app[data-state="loading"] .hourly-forecast__item {
   border-color: rgb(212 211 217 / 0.08);
   background: var(--color-neutral-700);
-}
-
-.weather-app[data-state="loading"] .current-weather__hero {
-  isolation: auto;
 }
 
 .weather-app[data-state="no-results"] .weather-dashboard,
@@ -692,10 +696,6 @@ input:focus-visible {
     margin-bottom: 4rem;
   }
 
-  .site-header {
-    justify-content: space-between;
-  }
-
   .weather-app {
     margin-top: 4rem;
   }
@@ -719,10 +719,6 @@ input:focus-visible {
     text-align: left;
   }
 
-  .weather-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .daily-forecast__list {
     grid-template-columns: repeat(auto-fit, minmax(6.25rem, 1fr));
   }
@@ -740,16 +736,7 @@ input:focus-visible {
     align-items: start;
   }
 
-  .weather-dashboard__primary {
-    gap: 3rem;
-  }
-
-  .current-weather {
-    gap: 2rem;
-  }
-
   .current-weather__hero {
-    min-height: 17.875rem;
     padding: 2rem 3rem;
   }
 
@@ -771,15 +758,14 @@ input:focus-visible {
   .hourly-forecast {
     min-height: 43.3125rem;
   }
-
-  .hourly-forecast__list {
-    max-height: 37rem;
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   button,
   input {
-    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      box-shadow 150ms ease;
   }
 }
