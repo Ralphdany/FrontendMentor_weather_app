@@ -657,8 +657,12 @@ input:focus-visible {
   content: "—";
   visibility: visible;
 }
-.weather-app[data-state="loading"] .day-menu-trigger::after {
+.weather-app[data-state="loading"] .day-menu-trigger::before {
   content: "—";
+}
+
+.weather-app[data-state="loading"] .day-menu-label {
+  display: none;
 }
 
 .weather-app[data-state="loading"] .daily-forecast__item > *,

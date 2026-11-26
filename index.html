@@ -176,6 +176,7 @@
                   aria-controls="day-menu"
                   class="day-menu-trigger"
                 >
+                  <span class="day-menu-label"></span>
                   <img src="/assets/images/icon-dropdown.svg" alt="" />
                 </button>
                 <ul class="day-menu" id="day-menu" hidden>
@@ -247,7 +248,7 @@
             We couldn't connect to the server (API error). Please try again in a
             few moments.
           </p>
-          <button type="button">
+          <button type="button" id="retry-loading-weather-data">
             <img src="/assets/images/icon-retry.svg" alt="" />Retry
           </button>
         </div>
