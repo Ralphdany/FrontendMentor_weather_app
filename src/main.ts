@@ -145,6 +145,22 @@ const formatDate = (time: string): string => {
     year: "numeric",
   }).format(new Date(time));
 };
+const mapWeatherMetric = (metric: keyof WeatherData["current_units"]) => {
+  switch (metric) {
+    case "apparent_temperature": {
+      return "Feels Like";
+    }
+    case "precipitation": {
+      return "Precipitation";
+    }
+    case "relative_humidity_2m": {
+      return "Humidity";
+    }
+    case "wind_speed_10m": {
+      return "Wind";
+    }
+  }
+};
 const formatDayShort = (time: string): string => {
   return new Intl.DateTimeFormat("en-US", {
     weekday: "short",
@@ -214,6 +230,42 @@ function renderDayMenuList(time: string[], weatherData: WeatherData["hourly"]) {
   });
 }
 
+function renderDailyForecast(weatherData: WeatherData["daily"]) {
+  const { time, temperature_2m_max, temperature_2m_min, weather_code } =
+    weatherData;
+  time.forEach((time, index) => {
+    const maxTemp = temperature_2m_max[index];
+    const minTemp = temperature_2m_min[index];
+    const weatherCode = weather_code[index];
+    if (
+      (!maxTemp && maxTemp !== 0) ||
+      (!minTemp && minTemp !== 0) ||
+      (!weatherCode && weatherCode !== 0)
+    )
+      return;
+    const day = formatDayShort(time);
+    const dailyForecastItem = document.createElement("li");
+    const dayElement = document.createElement("span");
+    dayElement.textContent = day;
+    const weatherIcon = document.createElement("img");
+    weatherIcon.setAttribute(
+      "src",
+      weatherIconMap[getWeatherCondition(weatherCode)],
+    );
+    weatherIcon.setAttribute("alt", getWeatherCondition(weatherCode));
+    const maxTempElement = document.createElement("span");
+    maxTempElement.textContent = `${normalizeTemperature(maxTemp)}`;
+    const minTempELement = document.createElement("span");
+    minTempELement.textContent = `${normalizeTemperature(minTemp)}`;
+    dailyForecastItem.appendChild(dayElement);
+    dailyForecastItem.appendChild(weatherIcon);
+    dailyForecastItem.appendChild(maxTempElement);
+    dailyForecastItem.appendChild(minTempELement);
+    dailyForecastItem.classList.add("daily-forecast__item");
+    dailyForcastList.appendChild(dailyForecastItem);
+  });
+}
+
 const normalizeTemperature = (temperature: number) => Math.round(temperature);
 
 const searchForm = document.querySelector(".search-form") as HTMLFormElement;
@@ -253,6 +305,9 @@ const weatherErrorSection = document.querySelector(
   ".weather-state--error",
 ) as HTMLDivElement;
 const weatherApp = document.querySelector(".weather-app") as HTMLElement;
+const weatherDashboard = document.querySelector(
+  ".weather-dashboard",
+) as HTMLDivElement;
 const currentWeatherIcon = document.querySelector(".current-weather-icon");
 const dayMenu = document.querySelector(".day-menu") as HTMLUListElement;
 const dayMenuTrigger = document.querySelector(
@@ -261,7 +316,111 @@ const dayMenuTrigger = document.querySelector(
 const dayMenuLabel = document.querySelector(
   ".day-menu-label",
 ) as HTMLSpanElement;
+const searchInput = document.querySelector(
+  "#location-search",
+) as HTMLInputElement;
+const metricsList = document.querySelector(
+  ".weather-metrics",
+) as HTMLDListElement;
 
+const displayWeatherData = async (location: string) => {
+  try {
+    weatherDashboard.hidden = false;
+    currentWeatherLoading.hidden = false;
+    if (noWeatherResults.hidden === false) {
+      noWeatherResults.hidden = true;
+    }
+    if (weatherErrorSection.hidden === false) {
+      weatherErrorSection.hidden = true;
+    }
+    weatherApp.dataset.state = "loading";
+    const weatherData = await fetchWeather(location);
+    console.log(weatherData);
+    dailyForcastList.innerHTML = "";
+    hourlyForcastList.innerHTML = "";
+    metricsList.innerHTML = "";
+    dayMenu.innerHTML = "";
+
+    switch (weatherData.kind) {
+      case "success": {
+        const { hourly, daily, current_units, current } =
+          weatherData.data.weatherData;
+        const { time, temperature_2m, weather_code } = current;
+        const displayedMetrics = [
+          "apparent_temperature",
+          "relative_humidity_2m",
+          "wind_speed_10m",
+          "precipitation",
+        ] as const;
+        const normalizedCurrentTemperature =
+          normalizeTemperature(temperature_2m);
+        const { name, country } = weatherData.data.location;
+        const formattedDate = formatDate(time);
+        currentCity.textContent = `${name}, ${country}`;
+        dayMenuLabel.textContent = `${formatDayLong(daily.time[0] as string)}`;
+        currentDate.textContent = formattedDate;
+        currentTemperature.textContent = `${normalizedCurrentTemperature}°`;
+        currentWeatherIcon?.setAttribute(
+          "src",
+          weatherIconMap[getWeatherCondition(weather_code)],
+        );
+        currentWeatherIcon?.setAttribute(
+          "alt",
+          getWeatherCondition(weather_code),
+        );
+        for (const metric of displayedMetrics) {
+          const weatherMetricElement = document.createElement("div");
+
+          const shouldAddSpace =
+            metric === "wind_speed_10m" || metric === "precipitation";
+
+          const weatherMetricLabelElement = document.createElement("dt");
+          const weatherMetricValueElement = document.createElement("dd");
+
+          weatherMetricLabelElement.textContent = mapWeatherMetric(metric);
+
+          weatherMetricValueElement.textContent = `${Math.round(current[metric])}${shouldAddSpace ? " " : ""}${current_units[metric] === "°C" ? "°" : current_units[metric]}`;
+          weatherMetricElement.classList.add("weather-metric");
+          weatherMetricElement.append(
+            weatherMetricLabelElement,
+            weatherMetricValueElement,
+          );
+          metricsList.appendChild(weatherMetricElement);
+        }
+
+        // Daily forcast UI mapping
+
+        renderDayMenuList(daily.time, hourly);
+        renderDailyForecast(weatherData.data.weatherData.daily);
+        renderHourlyForecastDetails(daily.time[0] as string, hourly);
+        break;
+      }
+      case "not found": {
+        weatherApp.dataset.state = "no-results";
+        noWeatherResults.hidden = false;
+        break;
+      }
+      case "error": {
+        weatherApp.dataset.state = "error";
+        weatherErrorSection.hidden = false;
+        const retryButton = document.querySelector(
+          "#retry-loading-weather-data",
+        ) as HTMLButtonElement;
+
+        retryButton.addEventListener("click", async () => {
+          await displayWeatherData(location);
+        });
+
+        break;
+      }
+    }
+  } finally {
+    currentWeatherLoading.hidden = true;
+    if (weatherApp.dataset.state === "loading") {
+      weatherApp.dataset.state = "";
+    }
+  }
+};
 function setDropdown(trigger: HTMLButtonElement, menu: HTMLUListElement) {
   const isExpanded = menu.hidden;
   if (isExpanded === true) {
@@ -272,8 +431,6 @@ function setDropdown(trigger: HTMLButtonElement, menu: HTMLUListElement) {
   }
   trigger.setAttribute("aria-expanded", `${isExpanded}`);
   menu.hidden = !isExpanded;
-  // const firstButton = menu.querySelector("button");
-  // firstButton?.focus();
 }
 function closeDropdown(trigger: HTMLButtonElement, menu: HTMLUListElement) {
   trigger.setAttribute("aria-expanded", "false");
@@ -296,17 +453,9 @@ dayMenu.parentElement?.addEventListener("keydown", (e) => {
     closeDropdown(dayMenuTrigger, dayMenu);
   }
 });
-// dayMenu.addEventListener("focusout", () => {
-//   dayMenu.hidden = true;
-// });
-
-// let isLoading = false;
 
 searchForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const weatherDashboard = document.querySelector(
-    ".weather-dashboard",
-  ) as HTMLDivElement;
 
   // weatherErrorSection.hidden = true;
   // noWeatherResults.hidden = true;
@@ -315,131 +464,8 @@ searchForm.addEventListener("submit", async (e) => {
   if (typeof location !== "string") return;
   const normalizedLocation = location.trim();
   if (normalizedLocation === "") return;
-  try {
-    weatherDashboard.hidden = false;
-    if (noWeatherResults.hidden === false) {
-      noWeatherResults.hidden = true;
-    }
-    if (weatherErrorSection.hidden === false) {
-      weatherErrorSection.hidden = true;
-    }
-    weatherApp.dataset.state = "loading";
-    const weatherData = await fetchWeather(normalizedLocation);
-    console.log(weatherData);
-
-    switch (weatherData.kind) {
-      case "success": {
-        const {
-          time: hourlyTime,
-          temperature_2m: hourlyTemperature,
-          weather_code: hourlyWeatherCode,
-        } = weatherData.data.weatherData.hourly;
-        const {
-          time,
-          temperature_2m,
-          apparent_temperature,
-          precipitation,
-          relative_humidity_2m,
-          wind_speed_10m,
-          weather_code,
-        } = weatherData.data.weatherData.current;
-        const {
-          apparent_temperature: feelsLike,
-          precipitation: curr_precipitation,
-          wind_speed_10m: windSpeed,
-          relative_humidity_2m: humidity,
-        } = weatherData.data.weatherData.current_units;
-        const {
-          temperature_2m_max,
-          temperature_2m_min,
-          time: dailtyTime,
-          weather_code: dailyWeatherCode,
-        } = weatherData.data.weatherData.daily;
-        const metrics = [
-          normalizeTemperature(apparent_temperature),
-          relative_humidity_2m,
-          wind_speed_10m,
-          precipitation,
-        ];
-        const metricUnits = ["°", "%", " km/h", " mm"];
-        const normalizedCurrentTemperature =
-          normalizeTemperature(temperature_2m);
-        const { name, country } = weatherData.data.location;
-        const formattedDate = formatDate(time);
-        currentCity.textContent = `${name}, ${country}`;
-        dayMenuLabel.textContent = `${formatDayLong(dailtyTime[0] as string)}`;
-        currentDate.textContent = formattedDate;
-        currentTemperature.textContent = `${normalizedCurrentTemperature}°`;
-        currentWeatherIcon?.setAttribute(
-          "src",
-          weatherIconMap[getWeatherCondition(weather_code)],
-        );
-        currentWeatherIcon?.setAttribute(
-          "alt",
-          getWeatherCondition(weather_code),
-        );
-        currentWeatherMetrics.forEach((metric, index) => {
-          const title = metric.querySelector("dd") as HTMLDListElement;
-          title.textContent = `${metrics[index]}${metricUnits[index]}`;
-        });
-        // Daily forcast UI mapping
-        dailyForcastList.innerHTML = "";
-        hourlyForcastList.innerHTML = "";
-        dayMenu.innerHTML = "";
-        renderDayMenuList(dailtyTime, weatherData.data.weatherData.hourly);
-        dailtyTime.forEach((time, index) => {
-          const maxTemp = temperature_2m_max[index];
-          const minTemp = temperature_2m_min[index];
-          const weatherCode = dailyWeatherCode[index];
-          if (
-            (!maxTemp && maxTemp !== 0) ||
-            (!minTemp && minTemp !== 0) ||
-            (!weatherCode && weatherCode !== 0)
-          )
-            return;
-          const day = formatDayShort(time);
-          const dailyForecastItem = document.createElement("li");
-          const dayElement = document.createElement("span");
-          dayElement.textContent = day;
-          const weatherIcon = document.createElement("img");
-          weatherIcon.setAttribute(
-            "src",
-            weatherIconMap[getWeatherCondition(weatherCode)],
-          );
-          weatherIcon.setAttribute("alt", getWeatherCondition(weatherCode));
-          const maxTempElement = document.createElement("span");
-          maxTempElement.textContent = `${normalizeTemperature(maxTemp)}`;
-          const minTempELement = document.createElement("span");
-          minTempELement.textContent = `${normalizeTemperature(minTemp)}`;
-          dailyForecastItem.appendChild(dayElement);
-          dailyForecastItem.appendChild(weatherIcon);
-          dailyForecastItem.appendChild(maxTempElement);
-          dailyForecastItem.appendChild(minTempELement);
-          dailyForecastItem.classList.add("daily-forecast__item");
-          dailyForcastList.appendChild(dailyForecastItem);
-        });
-        renderHourlyForecastDetails(
-          dailtyTime[0] as string,
-          weatherData.data.weatherData.hourly,
-        );
-        break;
-      }
-      case "not found": {
-        weatherApp.dataset.state = "no-results";
-        noWeatherResults.hidden = false;
-        break;
-      }
-      case "error": {
-        weatherApp.dataset.state = "error";
-        weatherErrorSection.hidden = false;
-        break;
-      }
-    }
-  } finally {
-    if (weatherApp.dataset.state === "loading") {
-      weatherApp.dataset.state = "";
-    }
-  }
+  searchInput.value = "";
+  await displayWeatherData(normalizedLocation);
 });
 
 const getGeolocation = async (name: string): Promise<Geocoding> => {
