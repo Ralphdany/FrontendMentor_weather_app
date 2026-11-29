@@ -38,8 +38,8 @@ interface WeatherData {
   };
 }
 type Geocoding =
-  | { kind: "found"; location: GeocodingLocation }
-  | { kind: "not found" };
+  | { kind: "found"; locations: GeocodingLocation[] }
+  | { kind: "not found"; message: string };
 
 type GeolocationResults = {
   results?: GeocodingLocation[];
@@ -48,17 +48,10 @@ type GeolocationResults = {
 type WeatherResults =
   | {
       kind: "success";
-      data: {
-        location: GeocodingLocation;
-        weatherData: WeatherData;
-      };
+      data: WeatherData;
     }
   | {
       kind: "error";
-      message: string;
-    }
-  | {
-      kind: "not found";
       message: string;
     };
 
@@ -322,19 +315,23 @@ const searchInput = document.querySelector(
 const metricsList = document.querySelector(
   ".weather-metrics",
 ) as HTMLDListElement;
+const searchStatus = document.querySelector(".search-status") as HTMLDivElement;
+const searchResultsList = document.querySelector(
+  ".search-results",
+) as HTMLUListElement;
 
-const displayWeatherData = async (location: string) => {
+const displayWeatherData = async (location: GeocodingLocation) => {
   try {
     weatherDashboard.hidden = false;
     currentWeatherLoading.hidden = false;
-    if (noWeatherResults.hidden === false) {
-      noWeatherResults.hidden = true;
-    }
     if (weatherErrorSection.hidden === false) {
       weatherErrorSection.hidden = true;
     }
     weatherApp.dataset.state = "loading";
-    const weatherData = await fetchWeather(location);
+    const weatherData = await fetchWeather(
+      location.latitude,
+      location.longitude,
+    );
     console.log(weatherData);
     dailyForcastList.innerHTML = "";
     hourlyForcastList.innerHTML = "";
@@ -343,8 +340,7 @@ const displayWeatherData = async (location: string) => {
 
     switch (weatherData.kind) {
       case "success": {
-        const { hourly, daily, current_units, current } =
-          weatherData.data.weatherData;
+        const { hourly, daily, current_units, current } = weatherData.data;
         const { time, temperature_2m, weather_code } = current;
         const displayedMetrics = [
           "apparent_temperature",
@@ -354,7 +350,7 @@ const displayWeatherData = async (location: string) => {
         ] as const;
         const normalizedCurrentTemperature =
           normalizeTemperature(temperature_2m);
-        const { name, country } = weatherData.data.location;
+        const { name, country } = location;
         const formattedDate = formatDate(time);
         currentCity.textContent = `${name}, ${country}`;
         dayMenuLabel.textContent = `${formatDayLong(daily.time[0] as string)}`;
@@ -391,13 +387,8 @@ const displayWeatherData = async (location: string) => {
         // Daily forcast UI mapping
 
         renderDayMenuList(daily.time, hourly);
-        renderDailyForecast(weatherData.data.weatherData.daily);
+        renderDailyForecast(weatherData.data.daily);
         renderHourlyForecastDetails(daily.time[0] as string, hourly);
-        break;
-      }
-      case "not found": {
-        weatherApp.dataset.state = "no-results";
-        noWeatherResults.hidden = false;
         break;
       }
       case "error": {
@@ -457,15 +448,46 @@ dayMenu.parentElement?.addEventListener("keydown", (e) => {
 searchForm.addEventListener("submit", async (e) => {
   e.preventDefault();
 
-  // weatherErrorSection.hidden = true;
-  // noWeatherResults.hidden = true;
-  const formData = new FormData(searchForm);
-  const location = formData.get("location");
-  if (typeof location !== "string") return;
-  const normalizedLocation = location.trim();
-  if (normalizedLocation === "") return;
-  searchInput.value = "";
-  await displayWeatherData(normalizedLocation);
+  try {
+    searchStatus.dataset.state = "loading";
+
+    searchStatus.hidden = false;
+    const formData = new FormData(searchForm);
+    const location = formData.get("location");
+    if (typeof location !== "string") return;
+    const normalizedLocation = location.trim();
+    if (normalizedLocation === "") return;
+    searchInput.value = "";
+    const searchResults = await getGeolocation(normalizedLocation);
+    switch (searchResults.kind) {
+      case "not found": {
+        weatherApp.dataset.state = "no-results";
+        searchStatus.hidden = true;
+        return;
+      }
+      case "found": {
+        const results = searchResults.locations;
+        results.forEach((result) => {
+          const resultItem = document.createElement("li");
+          const actionButton = document.createElement("button");
+          actionButton.textContent = `${result.name}${result.country ? "," : ""} ${result.country ? result.country : ""}`;
+          resultItem.appendChild(actionButton);
+          searchResultsList.appendChild(resultItem);
+          searchStatus.dataset.state = "success";
+          actionButton.addEventListener("click", async () => {
+            searchStatus.hidden = true;
+            searchStatus.dataset.state = "";
+            searchResultsList.innerHTML = "";
+            await displayWeatherData(result);
+          });
+          return;
+        });
+      }
+    }
+  } finally {
+    // searchStatus.dataset.state = "";
+  }
+  // await displayWeatherData(normalizedLocation);
 });
 
 const getGeolocation = async (name: string): Promise<Geocoding> => {
@@ -476,11 +498,11 @@ const getGeolocation = async (name: string): Promise<Geocoding> => {
   const data: GeolocationResults = await response.json();
 
   const { results } = data;
-  if (!results || results.length === 0) return { kind: "not found" };
-  const firstMatch = results[0];
-  if (!firstMatch) return { kind: "not found" };
+  console.log(results);
+  if (!results || results.length === 0)
+    return { kind: "not found", message: "No search result found!" };
 
-  return { kind: "found", location: firstMatch };
+  return { kind: "found", locations: results };
 };
 
 const getCurrentWeatherInfo = async ({ latitude, longitude }: Coordinates) => {
@@ -494,31 +516,19 @@ const getCurrentWeatherInfo = async ({ latitude, longitude }: Coordinates) => {
   return weatherData;
 };
 
-const fetchWeather = async (name: string): Promise<WeatherResults> => {
+const fetchWeather = async (
+  latitude: number,
+  longitude: number,
+): Promise<WeatherResults> => {
   try {
-    const locationResults = await getGeolocation(name);
-    switch (locationResults.kind) {
-      case "found": {
-        const { latitude, longitude } = locationResults.location;
-        const weatherData = await getCurrentWeatherInfo({
-          latitude,
-          longitude,
-        });
-        return {
-          kind: "success",
-          data: { location: locationResults.location, weatherData },
-        };
-      }
-      case "not found":
-        return {
-          kind: "not found",
-          message: "No search result found!",
-        };
-      default: {
-        const unexpected: never = locationResults;
-        return unexpected;
-      }
-    }
+    const weatherData = await getCurrentWeatherInfo({
+      latitude,
+      longitude,
+    });
+    return {
+      kind: "success",
+      data: weatherData,
+    };
   } catch (error) {
     console.log(error);
     return {

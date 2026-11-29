@@ -65,8 +65,11 @@
           </div>
           <button type="submit">Search</button>
           <div class="search-status" role="status" hidden>
-            <img src="/assets/images/icon-loading.svg" alt="" />
-            <span>Search in progress</span>
+            <div class="search-loading">
+              <img src="/assets/images/icon-loading.svg" alt="" />
+              <span>Search in progress</span>
+            </div>
+            <ul class="search-results"></ul>
           </div>
         </form>
         <div class="weather-dashboard" hidden>
@@ -238,7 +241,7 @@
             </ul>
           </section>
         </div>
-        <div class="weather-state weather-state--empty" role="status" hidden>
+        <div class="weather-state weather-state--empty" role="status">
           <h2>No search result found!</h2>
         </div>
         <div class="weather-state weather-state--error" role="alert" hidden>
